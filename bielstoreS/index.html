@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gabrielstore - Materiais Escolares</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">Gabrielstore Materiais</div>
+        
+        <div id="player-hud" class="hud hidden">
+            <div class="hud-item">
+                <span class="hud-label">CLIENTE:</span>
+                <span id="lbl-user-name" class="hud-value">...</span>
+            </div>
+            <button class="btn btn-danger" onclick="fazerLogout()">SAIR</button>
+        </div>
+
+        <button id="btn-login-trigger" class="btn btn-primary" onclick="abrirAuthModal()">CONECTAR CONTA</button>
+    </header>
+
+    <div class="main-container">
+        
+        <main class="content-area" style="flex: 3;">
+            <div class="section-title">PRODUTOS DISPONÍVEIS</div>
+            <div id="products-grid" class="products-grid"></div>
+        </main>
+
+        <aside class="sidebar-right" style="flex: 1;">
+            <div class="sidebar-box cart-trigger-box">
+                <h3>SEU CARRINHO</h3>
+                <p>Itens selecionados: <span id="cart-count">0</span></p>
+                <button class="btn btn-success" style="width: 100%;" onclick="abrirCarrinho()">ABRIR CARRINHO</button>
+            </div>
+        </aside>
+
+    </div>
+
+    <div id="auth-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active" onclick="mudarAuthAba('login')">LOGIN</button>
+                <button id="tab-cadastro" class="auth-tab" onclick="mudarAuthAba('cadastro')">CADASTRO</button>
+            </div>
+            <form id="auth-form" onsubmit="processarAuth(event)">
+                <div id="group-nome" class="form-group hidden">
+                    <label for="txt-auth-nome">Nome Completo</label>
+                    <input type="text" id="txt-auth-nome" placeholder="Ex: Ana Silva">
+                </div>
+                <div class="form-group">
+                    <label for="txt-auth-email">E-mail (Gmail)</label>
+                    <input type="email" id="txt-auth-email" required placeholder="seuemail@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label for="txt-auth-senha">Senha</label>
+                    <input type="password" id="txt-auth-senha" required placeholder="••••••••">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="fecharModal('auth-modal')">CANCELAR</button>
+                    <button type="submit" id="btn-auth-submit" class="btn btn-primary">ENTRAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="cart-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>ITENS NO CARRINHO</h2>
+            <div id="cart-items-container" class="cart-items-list"></div>
+            
+            <div class="cart-summary">
+                <p>Total de Itens: <span id="cart-total-qty">0</span></p>
+                <p>Valor Total: <span style="color: var(--cyan); font-weight: bold;">R$ <span id="cart-total-price">0.00</span></span></p>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="fecharModal('cart-modal')">VOLTAR</button>
+                <button id="btn-go-checkout" class="btn btn-success" onclick="irParaCheckout()">AVANÇAR PARA PAGAMENTO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="checkout-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>FINALIZAR COMPRA</h2>
+            
+            <form id="checkout-form" onsubmit="finalizarCompra(event)">
+                <div class="form-group">
+                    <label for="txt-cpf">CPF do Comprador *</label>
+                    <input type="text" id="txt-cpf" required placeholder="000.000.000-00" maxlength="14">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="txt-cep">CEP de Entrega *</label>
+                        <input type="text" id="txt-cep" required placeholder="00000-000" maxlength="9">
+                    </div>
+                    <div class="form-group">
+                        <label for="txt-numero">Número *</label>
+                        <input type="text" id="txt-numero" required placeholder="123">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="txt-rua">Logradouro / Rua</label>
+                    <input type="text" id="txt-rua" readonly placeholder="Aguardando CEP...">
+                </div>
+
+                <div class="form-group">
+                    <label for="txt-cidade">Cidade / Estado</label>
+                    <input type="text" id="txt-cidade" readonly placeholder="Aguardando CEP...">
+                </div>
+
+                <div class="form-group">
+                    <label for="sel-pagamento">Forma de Pagamento</label>
+                    <select id="sel-pagamento" onchange="controlarExibicaoPagamento()">
+                        <option value="pix">Pix</option>
+                        <option value="cartao">Cartão de Crédito</option>
+                    </select>
+                </div>
+
+                <div id="pix-area" class="pix-container">
+                    <p style="font-size: 0.85rem; color: gray; margin-bottom: 10px;">Escaneie ou copie o código Pix abaixo para pagar:</p>
+                    <div class="pix-input-group">
+                        <input type="text" id="txt-pix-key" value="00020126580014BR.GOV.BCB.PIX0136schoolstore-pagamentos-ficticios-prod" readonly>
+                        <button type="button" class="btn btn-primary" onclick="copiarChavePix()">COPIAR</button>
+                    </div>
+                </div>
+
+                <div id="cartao-area" class="cartao-container hidden">
+                    <div class="form-group">
+                        <label for="txt-cartao-numero">Número do Cartão *</label>
+                        <input type="text" id="txt-cartao-numero" placeholder="0000 0000 0000 0000" maxlength="19">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="txt-cartao-validade">Validade *</label>
+                            <input type="text" id="txt-cartao-validade" placeholder="MM/AA" maxlength="5">
+                        </div>
+                        <div class="form-group">
+                            <label for="txt-cartao-cvv">Código CVV *</label>
+                            <input type="text" id="txt-cartao-cvv" placeholder="000" maxlength="3">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="fecharModal('checkout-modal')">CANCELAR</button>
+                    <button type="submit" class="btn btn-success">CONFIRMAR COMPRA</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
